@@ -1,37 +1,63 @@
 # Terraform AWS Multi-Environment Infrastructure
 
-Infrastructure as Code project for provisioning isolated AWS environments for a web application using reusable Terraform modules.
+**Reusable Infrastructure as Code for isolated dev, staging and production environments on AWS.**
 
-This repository demonstrates a practical DevOps workflow with separate `dev`, `staging`, and `prod` environments, remote state, VPC networking, load balancing, Auto Scaling, IAM roles, and security groups.
+Terraform · AWS · VPC · ALB · EC2 · Auto Scaling · IAM · S3 · DynamoDB
 
-## What This Project Shows
+## Engineering goal
 
-- Terraform modules with clear responsibility boundaries
-- Separate environment folders for safer state isolation
-- AWS VPC with public and private subnets
-- Application Load Balancer in public subnets
-- EC2 Auto Scaling Group in private subnets
-- IAM roles for instances and AWS Systems Manager access
-- Remote state pattern with S3 and DynamoDB locking
-- Environment-specific sizing for dev, staging, and prod
+This project demonstrates how to structure AWS infrastructure so multiple environments can share reusable Terraform modules while keeping configuration and state isolated.
+
+The focus is not only resource creation: it is **repeatability, environment separation, security boundaries and maintainable IaC structure**.
 
 ## Architecture
 
-```text
-Internet
-  |
-  v
-Application Load Balancer
-  |
-  v
-EC2 Auto Scaling Group
-  |
-  +-- IAM Role
-  +-- AWS Systems Manager
-  +-- CloudWatch Logs and Metrics
+```mermaid
+flowchart TB
+    INTERNET[Internet] --> ALB[Application Load Balancer]
+    ALB --> ASG[EC2 Auto Scaling Group]
+    ASG --> IAM[IAM Role]
+    ASG --> SSM[AWS Systems Manager]
+    ASG --> CW[CloudWatch Logs / Metrics]
+
+    TF[Terraform] --> DEV[dev]
+    TF --> STG[staging]
+    TF --> PROD[prod]
+    DEV --> AWS[AWS Infrastructure]
+    STG --> AWS
+    PROD --> AWS
 ```
 
-## Repository Structure
+## Environment strategy
+
+```text
+Reusable Modules
+      │
+      ├── dev
+      ├── staging
+      └── prod
+
+Each environment
+  → own configuration
+  → isolated state
+  → environment-specific sizing
+```
+
+This structure reduces duplication while keeping changes to one environment from implicitly sharing state with another.
+
+## What this project demonstrates
+
+- reusable Terraform modules with clear responsibility boundaries;
+- isolated `dev`, `staging` and `prod` environment folders;
+- AWS VPC with public and private subnets;
+- Application Load Balancer in public subnets;
+- EC2 Auto Scaling Group in private subnets;
+- IAM roles and AWS Systems Manager access;
+- remote-state pattern using S3 and DynamoDB locking;
+- environment-specific sizing;
+- security groups and infrastructure configuration kept in code.
+
+## Repository structure
 
 ```text
 terraform-project/
@@ -46,9 +72,27 @@ terraform-project/
     vpc/
 ```
 
-## How To Use
+## Infrastructure flow
 
-Create a values file from the example for the environment you want to test:
+```text
+Terraform configuration
+        ↓
+Environment selection
+        ↓
+Reusable modules
+        ↓
+VPC / networking
+        ↓
+ALB
+        ↓
+EC2 Auto Scaling
+        ↓
+IAM + SSM + observability foundations
+```
+
+## Run an environment
+
+Example using `dev`:
 
 ```bash
 cd terraform-project/environments/dev
@@ -58,14 +102,23 @@ terraform plan
 terraform apply
 ```
 
-## Security Notes
+Review the plan before applying infrastructure changes.
 
-- Real `.tfvars` files are ignored by Git.
-- Only `.tfvars.example` files should be committed.
-- Credentials must come from the AWS CLI profile, environment variables, or a secret manager.
-- Terraform state files must never be committed.
+## Security and state boundaries
+
+- real `.tfvars` files are ignored by Git;
+- only `.tfvars.example` files should be committed;
+- AWS credentials must come from an AWS CLI profile, environment variables or a secret manager;
+- Terraform state files must never be committed;
+- remote state is designed around S3 with DynamoDB locking.
+
+## Skills demonstrated
+
+**Infrastructure as Code** — modular Terraform and repeatable provisioning  
+**AWS** — networking, compute, load balancing, IAM and state services  
+**DevOps** — multi-environment infrastructure organization  
+**Operations** — Systems Manager and CloudWatch foundations
 
 ## Status
 
-Portfolio project created to demonstrate Terraform, AWS networking, modular IaC, and multi-environment infrastructure design.
-
+Portfolio project built to demonstrate Terraform, AWS networking, modular IaC and multi-environment infrastructure design.
